@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 1st Citizen</title>
+<style>
+  :root {
+    --panel: rgba(27, 20, 20, .93); --panel2: rgba(46, 33, 31, .9); --line: rgba(224, 178, 84, .3);
+    --gold: #e0b254; --red: #a82a22; --text: #efe7d6; --mute: #a99f90; --good: #7cc66a; --bad: #e8766a; --warn: #e3a84a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1414; color: var(--text); font: 13px/1.4 var(--sans); user-select: none; -webkit-user-select: none; }
+  canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: default; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); backdrop-filter: blur(6px); }
+  h3 { font: 600 12px var(--serif); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin: 14px 0 6px; }
+  h3:first-child { margin-top: 0; }
+  small, .mute { color: var(--mute); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* top bar */
+  #top { position: fixed; top: 8px; left: 8px; right: 8px; height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 10px; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 9px; padding-right: 10px; border-right: 1px solid var(--line); margin-right: 4px; }
+  .crest { width: 34px; height: 34px; border-radius: 50%; background: var(--red); border: 2px solid var(--gold); display: grid; place-items: center; font: 700 15px var(--serif); color: var(--gold); }
+  .brand b { font: 700 16px var(--serif); letter-spacing: .05em; display: block; white-space: nowrap; }
+  .brand small { font: 11px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
+  .stat { padding: 3px 10px; min-width: 0; border-right: 1px solid rgba(224, 178, 84, .12); white-space: nowrap; }
+  .stat small { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .stat b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat i { font-style: normal; font-size: 11px; margin-left: 4px; }
+  .pos { color: var(--good); } .neg { color: var(--bad); } .wrn { color: var(--warn); }
+  .spacer { flex: 1; }
+  .tb { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; height: 30px; min-width: 30px; padding: 0 9px; }
+  .tb:hover { border-color: var(--gold); } .tb.on { background: var(--gold); color: #2a1c12; border-color: var(--gold); font-weight: 600; }
+  .speed { display: flex; gap: 3px; padding: 0 8px; }
+
+  /* advisor + inspector */
+  #left { position: fixed; top: 70px; left: 8px; width: 288px; display: flex; flex-direction: column; gap: 8px; z-index: 4; max-height: calc(100vh - 240px); }
+  #advisor { padding: 10px 12px; }
+  #advisor .t { font: 14px/1.35 var(--serif); }
+  #advisor .r { color: var(--gold); font-size: 12px; margin-top: 4px; }
+  #inspect { padding: 12px; overflow: auto; }
+  #inspect h2 { font: 700 16px var(--serif); margin: 0; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; margin: 6px 0; }
+  .pill.ok { background: rgba(124, 198, 106, .18); color: var(--good); } .pill.warn { background: rgba(227, 168, 74, .18); color: var(--warn); } .pill.bad { background: rgba(232, 118, 106, .2); color: var(--bad); }
+  .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  .row > :last-child { font-variant-numeric: tabular-nums; text-align: right; }
+  .gi { width: 16px; height: 16px; vertical-align: -3.5px; margin-right: 4px; flex: none; }
+  .bi .gi { width: 13px; height: 13px; margin-right: 1px; vertical-align: -3px; }
+  .alert { display: flex; align-items: center; gap: 2px; padding: 4px 8px; margin-top: 5px; border-radius: 6px; font-size: 12px; font-weight: 600; border-left: 3px solid; }
+  .alert.bad { background: rgba(232, 118, 106, .16); color: #ffb0a6; border-color: var(--bad); } .alert.warn { background: rgba(227, 168, 74, .14); color: #f3cd8c; border-color: var(--warn); }
+  .alert .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin: 0 6px 0 2px; flex: none; }
+  .chip { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; border: 1px solid rgba(0, 0, 0, .35); vertical-align: -1px; }
+  .bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; margin: 3px 0 5px; }
+  .bar > i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+  .btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+  .btn:hover { border-color: var(--gold); } .btn.primary { background: var(--red); border-color: var(--gold); color: #fff; font-weight: 600; }
+  .btn.danger:hover { border-color: var(--bad); color: var(--bad); } .btn[disabled], .btn.off { opacity: .45; cursor: not-allowed; }
+
+  /* side panel */
+  #side { position: fixed; top: 70px; right: 8px; bottom: 8px; width: 318px; display: flex; flex-direction: column; z-index: 4; }
+  #tabs { display: flex; border-bottom: 1px solid var(--line); }
+  #tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 9px 0 7px; font: 600 11px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+  #tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+  #tabc { flex: 1; overflow: auto; padding: 12px; }
+  .card { background: var(--panel2); border: 1px solid rgba(224, 178, 84, .16); border-radius: 7px; padding: 9px 10px; margin-bottom: 8px; }
+  .card b.t { font: 700 14px var(--serif); }
+  .card .sub { color: var(--gold); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+  .card p { margin: 5px 0; color: #d6ccba; font-size: 12px; }
+  .card.on { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+  .seg { display: flex; gap: 0; margin: 4px 0 8px; }
+  .seg button { flex: 1; background: var(--panel2); border: 1px solid var(--line); padding: 5px 0; font-size: 12px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: var(--gold); color: #2a1c12; font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--gold); }
+  select, input[type=number] { background: #241a19; color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 3px 4px; font: inherit; }
+  input[type=number] { width: 52px; }
+  .senate { display: flex; height: 22px; border-radius: 5px; overflow: hidden; margin: 6px 0; font-size: 11px; font-weight: 700; color: #1b1414; }
+  .senate > div { display: grid; place-items: center; min-width: 22px; }
+  .f0 { background: #d98a4a; } .f1 { background: #d9cdb2; } .f2 { background: #a56bb5; }
+  .vote { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(232, 118, 106, .55); margin: 5px 0 3px; position: relative; }
+  .vote > i { background: var(--good); } .vote::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .st { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-right: 3px; background: rgba(255, 255, 255, .08); }
+  .log { padding: 5px 0 5px 9px; border-left: 3px solid var(--mute); margin-bottom: 6px; font-size: 12px; }
+  .log.good { border-color: var(--good); } .log.bad { border-color: var(--bad); } .log small { display: block; }
+  table { width: 100%; border-collapse: collapse; } td { padding: 3px 2px; } td.r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* build bar */
+  #build { position: fixed; left: 8px; right: 334px; bottom: 8px; z-index: 4; padding: 6px 8px 8px; }
+  #cats { display: flex; gap: 4px; margin-bottom: 6px; align-items: center; }
+  #cats button { background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 10px; font: 600 11px var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+  #cats button.on { color: var(--gold); border-color: var(--line); background: var(--panel2); }
+  #items { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .bi { flex: 0 0 96px; background: var(--panel2); border: 1px solid rgba(224, 178, 84, .18); border-radius: 7px; padding: 4px 4px 5px; text-align: center; }
+  .bi:hover { border-color: var(--gold); } .bi.on { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224, 178, 84, .4); background: #4a3329; }
+  .bi.na { opacity: .5; }
+  .bi canvas { width: 80px; height: 60px; display: block; margin: 0 auto; pointer-events: none; }
+  .bi b { display: block; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .bi span { font-size: 10.5px; color: var(--mute); pointer-events: none; white-space: nowrap; }
+  .coin { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 3px; border: 1px solid #8a6a2a; }
+
+  #tip, #hint { position: fixed; z-index: 20; max-width: 280px; padding: 8px 10px; pointer-events: none; display: none; font-size: 12px; }
+  #tip b { font: 700 14px var(--serif); display: block; margin-bottom: 2px; }
+  #hint { padding: 4px 8px; border-radius: 6px; }
+  #toasts { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 15; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .toast { padding: 7px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; animation: tin .25s ease-out; max-width: 520px; text-align: center; }
+  .toast.good { border-color: var(--good); } .toast.bad { border-color: var(--bad); }
+  @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
+  #modal { position: fixed; inset: 0; z-index: 30; background: rgba(12, 8, 8, .66); display: none; place-items: center; padding: 16px; }
+  #modal .box { width: min(560px, 100%); max-height: 90vh; overflow: auto; padding: 26px 28px; text-align: center; border-width: 2px; }
+  #modal .eyebrow { font: 600 11px var(--serif); letter-spacing: .32em; color: var(--gold); text-transform: uppercase; }
+  #modal h1 { font: 700 32px/1.1 var(--serif); margin: 6px 0 10px; }
+  #modal p { font: 15px/1.5 var(--serif); color: #dcd2c0; margin: 8px 0; }
+  #modal .btns { justify-content: center; margin-top: 18px; } #modal .btn { padding: 9px 18px; font-size: 14px; }
+  #modal .left { text-align: left; } #modal .left p { font: 13px/1.5 var(--sans); }
+  .elrow { display: grid; grid-template-columns: 90px 1fr 46px; gap: 10px; align-items: center; margin: 7px 0; text-align: left; }
+  .elrow .bar { height: 12px; margin: 0; background: rgba(232, 118, 106, .5); border-radius: 6px; } .elrow .bar > i { background: var(--good); border-radius: 0; }
+  .big { font: 700 44px var(--serif); margin: 6px 0; }
+  kbd { background: #3a2a27; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 11px var(--sans); }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: rgba(224, 178, 84, .3); border-radius: 4px; }
+  @media (max-width: 1180px) { .stat.opt { display: none; } }
+  @media (max-width: 900px) { #left { display: none; } #side { width: 270px; } #build { right: 286px; } .brand div { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<header id="top" class="panel">
+  <div class="brand"><span class="crest">I</span><div><b>The 1st Citizen</b><small id="s-title">Consul</small></div></div>
+  <div class="stat" id="s-date"></div>
+  <div class="speed">
+    <button class="tb" data-act="speed" data-v="0" data-tip="Pause (Space)">❚❚</button>
+    <button class="tb" data-act="speed" data-v="1" data-tip="Normal speed (1)">▶</button>
+    <button class="tb" data-act="speed" data-v="2" data-tip="Fast (2)">▶▶</button>
+    <button class="tb" data-act="speed" data-v="4" data-tip="Very fast (3)">▶▶▶</button>
+  </div>
+  <div class="stat" id="s-gold" data-tip="Treasury in denarii, and what it gains or loses per day. Details in the City tab."></div>
+  <div class="stat" id="s-pop" data-tip="Citizens living in the city, and how many your dwellings can hold."></div>
+  <div class="stat" id="s-food" data-tip="How many days the food on hand — in storehouses, market stalls and larders — will feed the present population. Details in the City tab."></div>
+  <div class="stat" id="s-appr" data-tip="Overall approval, weighted by population. Each order has its own mood — see the People tab."></div>
+  <div class="stat opt" id="s-work" data-tip="Workers employed out of posts open. Idle hands breed discontent; empty posts slow production."></div>
+  <div class="stat opt" id="s-auct" data-tip="Auctoritas — your political capital. Spent to bring laws before the Senate and to canvass for votes. Grows a little every day."></div>
+  <div class="stat" id="s-elec" data-tip="Days until the next consular election. Open the Senate tab for the forecast."></div>
+  <div class="spacer"></div>
+  <button class="tb" data-act="overlay" id="b-overlay" data-tip="Mood map: tint every dwelling by its happiness (H)">Mood</button>
+  <button class="tb" data-act="save" data-tip="Save the city (it also autosaves each season)">Save</button>
+  <button class="tb" data-act="help" data-tip="How to play">?</button>
+  <button class="tb" data-act="new" data-tip="Abandon this city and found a new one">New</button>
+</header>
+
+<div id="left">
+  <div id="advisor" class="panel"></div>
+  <div id="inspect" class="panel" style="display:none"></div>
+</div>
+
+<aside id="side" class="panel">
+  <div id="tabs">
+    <button data-act="tab" data-v="city">City</button>
+    <button data-act="tab" data-v="people">People</button>
+    <button data-act="tab" data-v="senate">Senate</button>
+    <button data-act="tab" data-v="trade">Trade</button>
+    <button data-act="tab" data-v="annals">Annals</button>
+  </div>
+  <div id="tabc"></div>
+</aside>
+
+<div id="build" class="panel"><div id="cats"></div><div id="items"></div></div>
+<div id="tip" class="panel"></div>
+<div id="hint" class="panel"></div>
+<div id="toasts"></div>
+<div id="modal"><div class="box panel"></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
